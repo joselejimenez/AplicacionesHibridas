@@ -3,7 +3,7 @@
 !!! abstract "Ficha del tema"
     - **Duración:** 3 sesiones (9, 16 y 23 de noviembre). Los apartados 8 y 9 se trabajan en casa con el boletín
     - **RA:** RA2 · CE a (interfaces interactivas y adaptables) · CE c (estado) · CE e (navegación) · también RA1 · CE e (diseño responsive, apartado 9)
-    - **Actividades:** [16 ejercicios rápidos de clase](#ejercicios-rapidos) · 4 guiados · [Boletín de 10 ejercicios](#boletin-de-ejercicios) · [Práctica 3.1 · Cádiz Market](practica-31.md) · [Alta de clientes (guiado)](#practica-32-alta-de-clientes)
+    - **Actividades:** [16 ejercicios rápidos de clase](#ejercicios-rapidos) · 4 guiados · [Boletín de 10 ejercicios](#boletin-de-ejercicios) · Práctica 3.1 · Cádiz Market (enunciado en PDF, en clase) · [Alta de clientes (guiado)](#practica-32-alta-de-clientes)
 
 !!! info "Ya lo conoces (DI)"
     En Desarrollo de Interfaces ya habéis hecho interfaces **declarativas** con Jetpack Compose: funciones que describen la pantalla, anidadas, que se redibujan cuando cambia el estado. **No lo volvemos a explicar.** En este tema **traducimos** lo que sabéis a Flutter y nos centramos en lo que cambia.

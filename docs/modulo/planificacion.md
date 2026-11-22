@@ -40,7 +40,7 @@ Cada tema tiene **al menos una práctica evaluable que se hace en clase** y se e
 | Dom 25 oct | [Práctica «Hola, plataformas»](../tema1/index.md#5-practica-hola-plataformas) |
 | Lun 9 nov (en clase) | [Informe de arquitectura](../tema2/practica.md) |
 | Dom 22 nov | [Boletín T3](../tema3/index.md#boletin-de-ejercicios) |
-| Lun 23 nov (en clase) | [Práctica 3.1 Cádiz Market](../tema3/practica-31.md) |
+| Lun 23 nov (en clase) | Práctica 3.1 Cádiz Market (enunciado en clase) |
 | Lun 30 nov (en clase) | [Práctica 5.1 Terremotos y mi API](../tema5/index.md#practica-51-terremotos-y-mi-api) |
 | Dom 6 dic | [Boletín T4](../tema4/index.md#boletin-de-ejercicios) |
 | Dom 13 dic | [Boletín T5](../tema5/index.md#boletin-de-ejercicios) (B1-B8) |
