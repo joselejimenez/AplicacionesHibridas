@@ -1,8 +1,8 @@
 # Tema 3 · Interfaces y navegación
 
 !!! abstract "Ficha del tema"
-    - **Duración:** 3 sesiones (9, 16 y 23 de noviembre). Los apartados 8 y 9 se trabajan en casa con el boletín
-    - **RA:** RA2 · CE a (interfaces interactivas y adaptables) · CE c (estado) · CE e (navegación) · también RA1 · CE e (diseño responsive, apartado 9)
+    - **Duración:** 3 sesiones (9, 16 y 23 de noviembre). Los apartados 9 y 10 se trabajan en casa con el boletín
+    - **RA:** RA2 · CE a (interfaces interactivas y adaptables) · CE c (estado) · CE e (navegación) · también RA1 · CE e (diseño responsive, apartado 10)
     - **Actividades:** [16 ejercicios rápidos de clase](#ejercicios-rapidos) · 4 guiados · [Boletín de 10 ejercicios](#boletin-de-ejercicios) · Práctica 3.1 · Cádiz Market (enunciado en PDF, en clase) · [Alta de clientes (guiado)](#practica-32-alta-de-clientes)
 
 !!! info "Ya lo conoces (DI)"
@@ -13,7 +13,7 @@
 | **1 · 9 nov** | Widgets básicos, paso a paso | Rápido R1 |
 | **2 · 16 nov** | Layout, listas y estado local, paso a paso | Rápidos R2-R7 · Guiado G1 |
 | **3 · 23 nov** | **Práctica 3.1 en clase (2 h)** · Comunicación entre widgets, `provider` y navegación | Rápidos R8-R13 · Guiados G2-G4 |
-| **En casa** | Formularios, tema y diseño adaptable (apartados 8 y 9) | Rápidos R14-R16 · Boletín B1-B10 |
+| **En casa** | Formularios, tema y diseño adaptable (apartados 9 y 10) | Rápidos R14-R16 · Boletín B1-B10 |
 
 ---
 
@@ -33,7 +33,7 @@
 | `Text("Hola", fontSize = 20.sp)` | `Text('Hola', style: TextStyle(fontSize: 20))` | |
 | `Image(painterResource(...))` | `Image.asset(...)` / `Image.network(...)` | |
 | `NavController.navigate("detalle")` | `Navigator.push(context, MaterialPageRoute(...))` | |
-| `ViewModel` + `StateFlow` | `ChangeNotifier` + `provider` | Lo vemos en el apartado 6 |
+| `ViewModel` + `StateFlow` | `ChangeNotifier` + `provider` | Lo vemos en el apartado 8 |
 
 ---
 
@@ -1064,7 +1064,10 @@ class Valoracion extends StatelessWidget {
 }
 ```
 
-Los datos **bajan** por el constructor, como los parámetros de una función composable. `required` = es obligatorio pasarlo.
+**El padre le pasa los datos al hijo al crearlo**, igual que se le pasan argumentos a una función. El hijo declara en su constructor qué datos necesita (`required this.nombre`) y el padre se los da (`FichaPlaya(nombre: 'La Caleta')`). Decimos que los datos **bajan**: nacen en el padre y llegan al hijo.
+
+- En Compose era lo mismo con los parámetros de la función: `FichaPlaya(nombre = "La Caleta")`.
+- **`required`** = es obligatorio pasarlo. Si escribes `FichaPlaya()` sin nombre, el editor marca un error en rojo.
 
 ### Paso 2 · Un widget que muestra estrellas
 
@@ -1311,188 +1314,6 @@ Pulsa estrellas: la media se actualiza sola.
     ```
 
 Ahora haz el ejercicio rápido **R8**.
-
-### Paso 6 · Datos para toda la app: `ChangeNotifier` + `provider`
-
-Pasar datos por parámetros funciona entre padre e hijo. Pero cuando **varias pantallas** necesitan los mismos datos (el carrito de la compra, el usuario conectado), se vuelve inmanejable. La solución oficial más sencilla:
-
-1. Una clase que **guarda los datos** y **avisa** cuando cambian (`ChangeNotifier`, como un `ViewModel`).
-2. El paquete `provider`, que la pone **a disposición de todas las pantallas**.
-
-**6.1 · Instala el paquete.** En la terminal de VS Code:
-
-```bash
-flutter pub add provider
-```
-
-**6.2 · La clase con los datos.** Crea `lib/carrito.dart`:
-
-```dart
-import 'package:flutter/foundation.dart';
-
-class Producto {
-  const Producto(this.nombre, this.precio);
-  final String nombre;
-  final double precio;
-}
-
-class Carrito extends ChangeNotifier {
-  final List<Producto> _items = [];
-
-  List<Producto> get items => List.unmodifiable(_items);
-  int get cantidad => _items.length;
-  double get total => _items.fold(0.0, (suma, p) => suma + p.precio);
-
-  void anadir(Producto p) {
-    _items.add(p);
-    notifyListeners();   // ← avisa a quien esté escuchando
-  }
-
-  void quitar(Producto p) {
-    _items.remove(p);
-    notifyListeners();
-  }
-}
-```
-
-`notifyListeners()` es el `setState` de esta clase: «he cambiado, que se redibujen los que me usan».
-
-**6.3 · Ponerla a disposición de la app.** Crea `lib/tienda.dart`. El `ChangeNotifierProvider` envuelve a toda la app:
-
-```dart
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'carrito.dart';
-
-void main() {
-  runApp(
-    ChangeNotifierProvider(
-      create: (_) => Carrito(),   // se crea una vez para toda la app
-      child: const MaterialApp(home: Tienda()),
-    ),
-  );
-}
-
-class Tienda extends StatelessWidget {
-  const Tienda({super.key});
-
-  static const catalogo = [
-    Producto('Tortillitas de camarones', 6.5),
-    Producto('Papas aliñás', 4.0),
-    Producto('Chicharrones', 5.5),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Tienda')),
-      body: ListView(
-        children: [
-          for (final p in catalogo)
-            ListTile(
-              title: Text(p.nombre),
-              subtitle: Text('${p.precio.toStringAsFixed(2)} €'),
-              trailing: IconButton(
-                icon: const Icon(Icons.add_shopping_cart),
-                onPressed: () => context.read<Carrito>().anadir(p),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-```
-
-`context.read<Carrito>()` = «dame el carrito» para usarlo. Pulsa los botones: se añaden productos… pero aún no se ve nada.
-
-**6.4 · Ver el carrito: `watch`.** **Añade** al principio del `build` de `Tienda`:
-
-```dart
-final carrito = context.watch<Carrito>();   // watch = me redibujo si cambia
-```
-
-Y **cambia** el `AppBar` para que muestre cuántos productos hay, y **añade** el total abajo del `Scaffold`:
-
-```dart
-appBar: AppBar(
-  title: const Text('Tienda'),
-  actions: [
-    Badge(
-      label: Text('${carrito.cantidad}'),
-      child: const Icon(Icons.shopping_cart),
-    ),
-    const SizedBox(width: 16),
-  ],
-),
-```
-
-```dart
-bottomNavigationBar: Padding(
-  padding: const EdgeInsets.all(16),
-  child: Text('Total: ${carrito.total.toStringAsFixed(2)} €',
-      style: Theme.of(context).textTheme.titleLarge),
-),
-```
-
-Así queda la clase `Tienda` completa después de este paso:
-
-```dart
-class Tienda extends StatelessWidget {
-  const Tienda({super.key});
-
-  static const catalogo = [
-    Producto('Tortillitas de camarones', 6.5),
-    Producto('Papas aliñás', 4.0),
-    Producto('Chicharrones', 5.5),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final carrito = context.watch<Carrito>();
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Tienda'),
-        actions: [
-          Badge(
-            label: Text('${carrito.cantidad}'),
-            child: const Icon(Icons.shopping_cart),
-          ),
-          const SizedBox(width: 16),
-        ],
-      ),
-      body: ListView(
-        children: [
-          for (final p in catalogo)
-            ListTile(
-              title: Text(p.nombre),
-              subtitle: Text('${p.precio.toStringAsFixed(2)} €'),
-              trailing: IconButton(
-                icon: const Icon(Icons.add_shopping_cart),
-                onPressed: () => context.read<Carrito>().anadir(p),
-              ),
-            ),
-        ],
-      ),
-      bottomNavigationBar: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Text('Total: ${carrito.total.toStringAsFixed(2)} €',
-            style: Theme.of(context).textTheme.titleLarge),
-      ),
-    );
-  }
-}
-```
-
-Pulsa los botones: el contador y el total cambian solos.
-
-| Llamada | Qué hace | Dónde se usa |
-|---|---|---|
-| `context.watch<T>()` | Obtiene el objeto **y** redibuja el widget cuando cambia | En `build` |
-| `context.read<T>()` | Obtiene el objeto **sin** redibujar | En `onPressed`, `initState`… |
-
-En el paso 6 de la navegación llevaremos el carrito a otra pantalla. Ahora haz el ejercicio rápido **R13**.
 
 ---
 
@@ -1827,9 +1648,208 @@ En una app real, cada elemento de la lista sería una pantalla completa, por eje
 
 Ahora haz el ejercicio rápido **R12**.
 
-### Paso 6 · El carrito en otra pantalla (G3)
+??? info "Para consultar: otras formas de navegar"
+    - `Drawer`: menú lateral, con `Scaffold(drawer: Drawer(...))`.
+    - `TabBar` + `TabBarView`: pestañas arriba.
+    - `go_router`: para apps grandes o para web (URLs con rutas). En este módulo basta con `Navigator`; si os sobra tiempo en el proyecto final, investigadlo.
 
-Volvemos a `lib/tienda.dart`, la del paso 6 del apartado anterior. **Añade** al final del fichero una pantalla que lista el carrito:
+---
+
+## 8. Estado compartido con `provider`, paso a paso
+
+Hasta ahora los datos pasaban **de padre a hijo** por parámetros (apartado 6). Eso funciona dentro de una pantalla. Pero cuando **varias pantallas** necesitan los mismos datos (el carrito de la compra, el usuario conectado), habría que ir pasándolos de pantalla en pantalla, y se vuelve inmanejable.
+
+Para verlo dejamos las playas y empezamos **un ejemplo nuevo**: una tienda con un catálogo y un carrito que se ve **en otra pantalla**. Es como la Cádiz Market de la práctica, pero con el carrito separado, que es justo lo que no se puede hacer bien con lo que sabemos.
+
+La solución oficial más sencilla tiene dos piezas:
+
+1. Una clase que **guarda los datos** y **avisa** cuando cambian (`ChangeNotifier`, como un `ViewModel`).
+2. El paquete `provider`, que la pone **a disposición de todas las pantallas**.
+
+### Paso 1 · Instalar el paquete
+
+ En la terminal de VS Code:
+
+```bash
+flutter pub add provider
+```
+
+### Paso 2 · La clase con los datos: `ChangeNotifier`
+
+ Crea `lib/carrito.dart`:
+
+```dart
+import 'package:flutter/foundation.dart';
+
+class Producto {
+  const Producto(this.nombre, this.precio);
+  final String nombre;
+  final double precio;
+}
+
+class Carrito extends ChangeNotifier {
+  final List<Producto> _items = [];
+
+  List<Producto> get items => List.unmodifiable(_items);
+  int get cantidad => _items.length;
+  double get total => _items.fold(0.0, (suma, p) => suma + p.precio);
+
+  void anadir(Producto p) {
+    _items.add(p);
+    notifyListeners();   // ← avisa a quien esté escuchando
+  }
+
+  void quitar(Producto p) {
+    _items.remove(p);
+    notifyListeners();
+  }
+}
+```
+
+`notifyListeners()` es el `setState` de esta clase: «he cambiado, que se redibujen los que me usan».
+
+### Paso 3 · Ponerla a disposición de toda la app
+
+ Crea `lib/tienda.dart`. El `ChangeNotifierProvider` envuelve a toda la app:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'carrito.dart';
+
+void main() {
+  runApp(
+    ChangeNotifierProvider(
+      create: (_) => Carrito(),   // se crea una vez para toda la app
+      child: const MaterialApp(home: Tienda()),
+    ),
+  );
+}
+
+class Tienda extends StatelessWidget {
+  const Tienda({super.key});
+
+  static const catalogo = [
+    Producto('Tortillitas de camarones', 6.5),
+    Producto('Papas aliñás', 4.0),
+    Producto('Chicharrones', 5.5),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Tienda')),
+      body: ListView(
+        children: [
+          for (final p in catalogo)
+            ListTile(
+              title: Text(p.nombre),
+              subtitle: Text('${p.precio.toStringAsFixed(2)} €'),
+              trailing: IconButton(
+                icon: const Icon(Icons.add_shopping_cart),
+                onPressed: () => context.read<Carrito>().anadir(p),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+```
+
+`context.read<Carrito>()` = «dame el carrito» para usarlo. Pulsa los botones: se añaden productos… pero aún no se ve nada.
+
+### Paso 4 · Ver el carrito: `watch`
+
+ **Añade** al principio del `build` de `Tienda`:
+
+```dart
+final carrito = context.watch<Carrito>();   // watch = me redibujo si cambia
+```
+
+Y **cambia** el `AppBar` para que muestre cuántos productos hay, y **añade** el total abajo del `Scaffold`:
+
+```dart
+appBar: AppBar(
+  title: const Text('Tienda'),
+  actions: [
+    Badge(
+      label: Text('${carrito.cantidad}'),
+      child: const Icon(Icons.shopping_cart),
+    ),
+    const SizedBox(width: 16),
+  ],
+),
+```
+
+```dart
+bottomNavigationBar: Padding(
+  padding: const EdgeInsets.all(16),
+  child: Text('Total: ${carrito.total.toStringAsFixed(2)} €',
+      style: Theme.of(context).textTheme.titleLarge),
+),
+```
+
+Así queda la clase `Tienda` completa después de este paso:
+
+```dart
+class Tienda extends StatelessWidget {
+  const Tienda({super.key});
+
+  static const catalogo = [
+    Producto('Tortillitas de camarones', 6.5),
+    Producto('Papas aliñás', 4.0),
+    Producto('Chicharrones', 5.5),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final carrito = context.watch<Carrito>();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Tienda'),
+        actions: [
+          Badge(
+            label: Text('${carrito.cantidad}'),
+            child: const Icon(Icons.shopping_cart),
+          ),
+          const SizedBox(width: 16),
+        ],
+      ),
+      body: ListView(
+        children: [
+          for (final p in catalogo)
+            ListTile(
+              title: Text(p.nombre),
+              subtitle: Text('${p.precio.toStringAsFixed(2)} €'),
+              trailing: IconButton(
+                icon: const Icon(Icons.add_shopping_cart),
+                onPressed: () => context.read<Carrito>().anadir(p),
+              ),
+            ),
+        ],
+      ),
+      bottomNavigationBar: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text('Total: ${carrito.total.toStringAsFixed(2)} €',
+            style: Theme.of(context).textTheme.titleLarge),
+      ),
+    );
+  }
+}
+```
+
+Pulsa los botones: el contador y el total cambian solos.
+
+| Llamada | Qué hace | Dónde se usa |
+|---|---|---|
+| `context.watch<T>()` | Obtiene el objeto **y** redibuja el widget cuando cambia | En `build` |
+| `context.read<T>()` | Obtiene el objeto **sin** redibujar | En `onPressed`, `initState`… |
+
+### Paso 5 · El carrito en otra pantalla (G3)
+
+Ahora lo que da sentido a todo: el carrito en **su propia pantalla**, con lo que aprendiste en el apartado 7. **Añade** al final de `lib/tienda.dart` una pantalla que lista el carrito:
 
 ```dart
 class PantallaCarrito extends StatelessWidget {
@@ -1972,14 +1992,11 @@ Añade productos, abre el carrito, borra alguno y vuelve: el contador de la tien
     }
     ```
 
-??? info "Para consultar: otras formas de navegar"
-    - `Drawer`: menú lateral, con `Scaffold(drawer: Drawer(...))`.
-    - `TabBar` + `TabBarView`: pestañas arriba.
-    - `go_router`: para apps grandes o para web (URLs con rutas). En este módulo basta con `Navigator`; si os sobra tiempo en el proyecto final, investigadlo.
+Ahora haz el ejercicio rápido **R13**.
 
 ---
 
-## 8. Formularios y validación
+## 9. Formularios y validación
 
 ```dart
 class Registro extends StatefulWidget {
@@ -2079,7 +2096,7 @@ class _RegistroState extends State<Registro> {
 
 ---
 
-## 9. Tema, modo oscuro y diseño adaptable
+## 10. Tema, modo oscuro y diseño adaptable
 
 ### Tema
 
@@ -2141,7 +2158,7 @@ Cortos (5-15 minutos). Se hacen **en clase**, justo después de explicar cada ap
 | R7 | **Luz de la habitación.** Un `Switch` que cambia el fondo de la pantalla entre amarillo y gris oscuro | 5 |
 | R8 | **Botones que suman.** Un widget `BotonNumero(valor: n, alPulsar: ...)`. El padre pinta cinco (1, 2, 5, 10, 20) y muestra la suma total | 6 |
 
-### Navegación, `provider`, formularios y diseño (apartados 6 a 9)
+### Navegación, `provider`, formularios y diseño (apartados 7 a 10)
 
 | # | Ejercicio | Apartado |
 |---|---|---|
