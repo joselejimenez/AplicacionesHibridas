@@ -1319,40 +1319,16 @@ Ahora haz el ejercicio rápido **R8**.
 
 ## 7. Navegación, paso a paso
 
-Vamos a pasar de una pantalla a otra: una lista de playas que abre el detalle de cada una (G4).
+Seguimos con **la app de las playas del apartado 6** (`lib/valoracion.dart`). Ahora, al tocar una playa, se abrirá **otra pantalla** con su detalle.
 
-### Paso 1 · Dos pantallas: ir con `Navigator.push`
+Cada pantalla es un widget, y lo normal es que **cada pantalla vaya en su propio fichero**. Así que el detalle lo vamos a escribir en un fichero nuevo.
 
-Crea `lib/navegacion.dart`:
+### Paso 1 · La pantalla de detalle, en su propio fichero
+
+Crea `lib/detalle_playa.dart` con esto:
 
 ```dart
 import 'package:flutter/material.dart';
-
-void main() => runApp(const MaterialApp(home: ListaPlayas()));
-
-class ListaPlayas extends StatelessWidget {
-  const ListaPlayas({super.key});
-
-  static const playas = ['La Caleta', 'Santa María del Mar', 'La Victoria', 'Cortadura'];
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Playas de Cádiz')),
-      body: ListView.builder(
-        itemCount: playas.length,
-        itemBuilder: (context, i) => ListTile(
-          title: Text(playas[i]),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => DetallePlaya(nombre: playas[i])),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class DetallePlaya extends StatelessWidget {
   const DetallePlaya({super.key, required this.nombre});
@@ -1370,14 +1346,37 @@ class DetallePlaya extends StatelessWidget {
 }
 ```
 
+Es una pantalla normal, con su `Scaffold`. Recibe el nombre de la playa por el constructor, como `FichaPlaya` en el apartado 6. Fíjate en que **no tiene `main`**: no se ejecuta sola, la abrirá la lista.
+
+### Paso 2 · Ir al detalle: `import` y `Navigator.push`
+
+Vuelve a `lib/valoracion.dart`. **Añade** arriba, debajo del otro `import`, esta línea:
+
+```dart
+import 'detalle_playa.dart';
+```
+
+El `import` hace que este fichero «vea» las clases del otro, como en Java o Kotlin. Sin él, `DetallePlaya` saldría en rojo.
+
+Ahora, en `FichaPlaya`, **añade** el `onTap` al `ListTile`, debajo del `subtitle`:
+
+```dart
+onTap: () => Navigator.push(
+  context,
+  MaterialPageRoute(builder: (context) => DetallePlaya(nombre: nombre)),
+),
+```
+
+Toca una playa: se abre su detalle. Toca la flecha de arriba: vuelves.
+
 - `Navigator.push` **abre** una pantalla nueva encima de la actual.
 - `MaterialPageRoute(builder: ...)` dice **qué pantalla** abrir, con la animación de cada plataforma.
-- Los datos se pasan **por el constructor**, como a cualquier widget: `DetallePlaya(nombre: playas[i])`.
+- Los datos se pasan **por el constructor**, como a cualquier widget: `DetallePlaya(nombre: nombre)`.
 - La **flecha** del `AppBar` y el botón atrás de Android vuelven solos.
 
-### Paso 2 · Volver con un botón: `Navigator.pop`
+### Paso 3 · Volver con un botón: `Navigator.pop`
 
-En `DetallePlaya`, **sustituye** el `body`:
+En `lib/detalle_playa.dart`, **sustituye** el `body`:
 
 ```dart
 body: Center(
@@ -1397,126 +1396,183 @@ body: Center(
 
 Las pantallas funcionan como una **pila**: `push` pone una encima y `pop` quita la de arriba.
 
-### Paso 3 · Volver con un resultado
+### Paso 4 · Pasar más datos: la nota
 
-Queremos marcar playas como **favoritas** desde el detalle. `pop` puede llevar un dato de vuelta. En `DetallePlaya`, **añade** un botón antes del `TextButton`. El `body` queda así:
+Queremos que el detalle muestre también la **nota** de la playa. Igual que el nombre: se añade al constructor.
+
+En `lib/detalle_playa.dart`, **añade** el parámetro `nota`:
 
 ```dart
-body: Center(
-  child: Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      const Icon(Icons.beach_access, size: 96, color: Colors.orange),
-      const SizedBox(height: 24),
-      FilledButton.icon(
-        onPressed: () => Navigator.pop(context, true),   // vuelve devolviendo true
-        icon: const Icon(Icons.favorite),
-        label: const Text('Marcar como favorita'),
-      ),
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Volver'),
-      ),
-    ],
-  ),
+class DetallePlaya extends StatelessWidget {
+  const DetallePlaya({super.key, required this.nombre, required this.nota});
+  final String nombre;
+  final int nota;
+```
+
+Y **añade** un texto con la nota debajo del icono, antes del `SizedBox(height: 24)`:
+
+```dart
+const SizedBox(height: 16),
+Text('Nota: $nota de 5', style: const TextStyle(fontSize: 24)),
+```
+
+Ahora el editor marca en rojo el `push` de `valoracion.dart`: falta la nota, que es `required`. **Cámbialo** para pasársela:
+
+```dart
+MaterialPageRoute(builder: (context) => DetallePlaya(nombre: nombre, nota: nota)),
+```
+
+Pon estrellas a una playa y ábrela: el detalle muestra su nota.
+
+### Paso 5 · Volver con un resultado: la favorita
+
+Queremos **marcar playas como favoritas** desde el detalle, y que en la lista salga un corazón rojo. El detalle tiene que **devolver** un dato al volver, y la lista tiene que **guardarlo**.
+
+**5.1 · El detalle devuelve `true`.** En `lib/detalle_playa.dart`, **añade** este botón antes del `TextButton`:
+
+```dart
+FilledButton.icon(
+  onPressed: () => Navigator.pop(context, true),   // vuelve devolviendo true
+  icon: const Icon(Icons.favorite),
+  label: const Text('Marcar como favorita'),
 ),
 ```
 
-La lista tiene que **recordar** cuáles son favoritas, así que pasa a ser `StatefulWidget` (bombilla 💡 → *Convert to StatefulWidget*). **Sustituye** la clase `ListaPlayas` entera:
+**5.2 · La ficha avisa al padre.** Las favoritas tienen que guardarse en el **padre** (`_ValoracionState`), que es el que tiene estado. Pero el `push` lo hace ahora la ficha, que no tiene estado. La solución es la del apartado 6: la ficha **avisa** al padre con una función y es el padre quien abre el detalle.
+
+En `lib/valoracion.dart`, **sustituye** la clase `FichaPlaya` entera:
 
 ```dart
-class ListaPlayas extends StatefulWidget {
-  const ListaPlayas({super.key});
-
-  @override
-  State<ListaPlayas> createState() => _ListaPlayasState();
-}
-
-class _ListaPlayasState extends State<ListaPlayas> {
-  static const playas = ['La Caleta', 'Santa María del Mar', 'La Victoria', 'Cortadura'];
-  final _favoritas = <String>{};
-
-  Future<void> _abrir(String playa) async {
-    final favorita = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (context) => DetallePlaya(nombre: playa)),
-    );
-    if (favorita == true && mounted) {
-      setState(() => _favoritas.add(playa));
-    }
-  }
+class FichaPlaya extends StatelessWidget {
+  const FichaPlaya({
+    super.key,
+    required this.nombre,
+    required this.nota,
+    required this.favorita,
+    required this.alCambiar,
+    required this.alTocar,
+  });
+  final String nombre;
+  final int nota;
+  final bool favorita;
+  final ValueChanged<int> alCambiar;
+  final VoidCallback alTocar;   // una función sin parámetros
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Playas de Cádiz')),
-      body: ListView.builder(
-        itemCount: playas.length,
-        itemBuilder: (context, i) => ListTile(
-          title: Text(playas[i]),
-          trailing: _favoritas.contains(playas[i])
-              ? const Icon(Icons.favorite, color: Colors.red)
-              : const Icon(Icons.chevron_right),
-          onTap: () => _abrir(playas[i]),
-        ),
+    return ListTile(
+      leading: Icon(
+        favorita ? Icons.favorite : Icons.beach_access,
+        color: favorita ? Colors.red : null,
       ),
+      title: Text(nombre),
+      subtitle: Estrellas(valor: nota, alCambiar: alCambiar),
+      onTap: alTocar,   // avisa: «me han tocado»
     );
   }
 }
 ```
+
+**5.3 · El padre abre el detalle y guarda la favorita.** En `_ValoracionState`, **añade** debajo de `_notas` el conjunto de favoritas y una función que abre el detalle:
+
+```dart
+final _favoritas = <String>{};
+
+Future<void> _abrir(int i) async {
+  final favorita = await Navigator.push<bool>(
+    context,
+    MaterialPageRoute(builder: (context) => DetallePlaya(nombre: playas[i], nota: _notas[i])),
+  );
+  if (favorita == true && mounted) {
+    setState(() => _favoritas.add(playas[i]));
+  }
+}
+```
+
+Y en el `itemBuilder`, **pasa** a cada ficha los dos datos nuevos:
+
+```dart
+itemBuilder: (context, i) => FichaPlaya(
+  nombre: playas[i],
+  nota: _notas[i],
+  favorita: _favoritas.contains(playas[i]),
+  alCambiar: (n) => setState(() => _notas[i] = n),
+  alTocar: () => _abrir(i),
+),
+```
+
+Abre una playa, márcala como favorita y vuelve: sale el corazón rojo.
 
 - `push` devuelve un **`Future`**: se completa cuando la otra pantalla hace `pop`, con el dato que le pase. Por eso lleva `await`, como en el Tema 1.
 - Si se vuelve con la flecha, el resultado es `null`. Por eso se compara con `== true`.
 - `<String>{}` es un conjunto (`Set`): no admite repetidos.
+- `mounted` comprueba que la pantalla sigue existiendo antes del `setState`.
 
-??? example "Código completo de `lib/navegacion.dart`"
+Ahora haz los ejercicios rápidos **R9**, **R10** y **R11**.
+
+### Paso 6 · Pestañas abajo: `NavigationBar`
+
+Para cambiar entre secciones sin apilar pantallas se usa una barra inferior. La primera pestaña será nuestra lista de playas; las otras dos, de ejemplo.
+
+**Añade** al final de `lib/valoracion.dart` esta clase:
+
+```dart
+class Inicio extends StatefulWidget {
+  const Inicio({super.key});
+
+  @override
+  State<Inicio> createState() => _InicioState();
+}
+
+class _InicioState extends State<Inicio> {
+  int _indice = 0;
+
+  static const _pantallas = [
+    Valoracion(),
+    Center(child: Text('Mapa')),
+    Center(child: Text('Perfil')),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: _pantallas[_indice],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _indice,
+        onDestinationSelected: (i) => setState(() => _indice = i),
+        destinations: const [
+          NavigationDestination(icon: Icon(Icons.beach_access), label: 'Playas'),
+          NavigationDestination(icon: Icon(Icons.map), label: 'Mapa'),
+          NavigationDestination(icon: Icon(Icons.person), label: 'Perfil'),
+        ],
+      ),
+    );
+  }
+}
+```
+
+Y **cambia** el `main` para que la app empiece por `Inicio`:
+
+```dart
+void main() => runApp(const MaterialApp(home: Inicio()));
+```
+
+- La pestaña elegida es **estado local**: un número (`_indice`) y un `setState` al tocar, como el contador.
+- `_pantallas[_indice]` muestra la pantalla de la pestaña elegida.
+
+!!! tip "¿Se pierden las notas al cambiar de pestaña?"
+    Sí: al cambiar de pestaña, la lista se destruye y su estado con ella. Para conservarlo, cambia `body: _pantallas[_indice]` por `body: IndexedStack(index: _indice, children: _pantallas)`, que mantiene todas las pantallas vivas y solo enseña una. Y en el apartado 8 verás la solución de verdad: guardar los datos fuera de las pantallas.
+
+Ahora haz el ejercicio rápido **R12**.
+
+??? example "Código completo de `lib/detalle_playa.dart`"
     ```dart
     import 'package:flutter/material.dart';
 
-    void main() => runApp(const MaterialApp(home: ListaPlayas()));
-
-    class ListaPlayas extends StatefulWidget {
-      const ListaPlayas({super.key});
-
-      @override
-      State<ListaPlayas> createState() => _ListaPlayasState();
-    }
-
-    class _ListaPlayasState extends State<ListaPlayas> {
-      static const playas = ['La Caleta', 'Santa María del Mar', 'La Victoria', 'Cortadura'];
-      final _favoritas = <String>{};
-
-      Future<void> _abrir(String playa) async {
-        final favorita = await Navigator.push<bool>(
-          context,
-          MaterialPageRoute(builder: (context) => DetallePlaya(nombre: playa)),
-        );
-        if (favorita == true && mounted) {
-          setState(() => _favoritas.add(playa));
-        }
-      }
-
-      @override
-      Widget build(BuildContext context) {
-        return Scaffold(
-          appBar: AppBar(title: const Text('Playas de Cádiz')),
-          body: ListView.builder(
-            itemCount: playas.length,
-            itemBuilder: (context, i) => ListTile(
-              title: Text(playas[i]),
-              trailing: _favoritas.contains(playas[i])
-                  ? const Icon(Icons.favorite, color: Colors.red)
-                  : const Icon(Icons.chevron_right),
-              onTap: () => _abrir(playas[i]),
-            ),
-          ),
-        );
-      }
-    }
-
     class DetallePlaya extends StatelessWidget {
-      const DetallePlaya({super.key, required this.nombre});
+      const DetallePlaya({super.key, required this.nombre, required this.nota});
       final String nombre;
+      final int nota;
 
       @override
       Widget build(BuildContext context) {
@@ -1527,6 +1583,8 @@ class _ListaPlayasState extends State<ListaPlayas> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(Icons.beach_access, size: 96, color: Colors.orange),
+                const SizedBox(height: 16),
+                Text('Nota: $nota de 5', style: const TextStyle(fontSize: 24)),
                 const SizedBox(height: 24),
                 FilledButton.icon(
                   onPressed: () => Navigator.pop(context, true),
@@ -1545,72 +1603,103 @@ class _ListaPlayasState extends State<ListaPlayas> {
     }
     ```
 
-Ahora haz los ejercicios rápidos **R9**, **R10** y **R11**.
-
-### Paso 4 · Pestañas abajo: `NavigationBar`
-
-Para cambiar entre secciones sin apilar pantallas se usa una barra inferior. Crea `lib/pestanas.dart`:
-
-```dart
-import 'package:flutter/material.dart';
-
-void main() => runApp(const MaterialApp(home: Inicio()));
-
-class Inicio extends StatefulWidget {
-  const Inicio({super.key});
-
-  @override
-  State<Inicio> createState() => _InicioState();
-}
-
-class _InicioState extends State<Inicio> {
-  int _indice = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: Center(child: Text('Pestaña $_indice', style: const TextStyle(fontSize: 32))),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _indice,
-        onDestinationSelected: (i) => setState(() => _indice = i),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.store), label: 'Catálogo'),
-          NavigationDestination(icon: Icon(Icons.shopping_cart), label: 'Carrito'),
-          NavigationDestination(icon: Icon(Icons.person), label: 'Perfil'),
-        ],
-      ),
-    );
-  }
-}
-```
-
-La pestaña elegida es **estado local**: un número (`_indice`) y un `setState` al tocar, como el contador.
-
-### Paso 5 · Una pantalla distinta en cada pestaña
-
-**Añade** en `_InicioState`, debajo de `_indice`, la lista de pantallas:
-
-```dart
-static const _pantallas = [
-  Center(child: Text('Catálogo')),
-  Center(child: Text('Carrito')),
-  Center(child: Text('Perfil')),
-];
-```
-
-Y **cambia** el `body` para que muestre la de la pestaña elegida:
-
-```dart
-body: _pantallas[_indice],
-```
-
-En una app real, cada elemento de la lista sería una pantalla completa, por ejemplo `ListaPlayas()`.
-
-??? example "Código completo de `lib/pestanas.dart`"
+??? example "Código completo de `lib/valoracion.dart`"
     ```dart
     import 'package:flutter/material.dart';
+    import 'detalle_playa.dart';
 
     void main() => runApp(const MaterialApp(home: Inicio()));
+
+    class Estrellas extends StatelessWidget {
+      const Estrellas({super.key, required this.valor, required this.alCambiar});
+      final int valor;
+      final ValueChanged<int> alCambiar;
+
+      @override
+      Widget build(BuildContext context) {
+        return Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 1; i <= 5; i++)
+              IconButton(
+                onPressed: () => alCambiar(i),
+                icon: Icon(i <= valor ? Icons.star : Icons.star_border, color: Colors.amber),
+              ),
+          ],
+        );
+      }
+    }
+
+    class FichaPlaya extends StatelessWidget {
+      const FichaPlaya({
+        super.key,
+        required this.nombre,
+        required this.nota,
+        required this.favorita,
+        required this.alCambiar,
+        required this.alTocar,
+      });
+      final String nombre;
+      final int nota;
+      final bool favorita;
+      final ValueChanged<int> alCambiar;
+      final VoidCallback alTocar;
+
+      @override
+      Widget build(BuildContext context) {
+        return ListTile(
+          leading: Icon(
+            favorita ? Icons.favorite : Icons.beach_access,
+            color: favorita ? Colors.red : null,
+          ),
+          title: Text(nombre),
+          subtitle: Estrellas(valor: nota, alCambiar: alCambiar),
+          onTap: alTocar,
+        );
+      }
+    }
+
+    class Valoracion extends StatefulWidget {
+      const Valoracion({super.key});
+
+      @override
+      State<Valoracion> createState() => _ValoracionState();
+    }
+
+    class _ValoracionState extends State<Valoracion> {
+      static const playas = ['La Caleta', 'La Victoria', 'Cortadura', 'Santa María del Mar'];
+      final _notas = [0, 0, 0, 0];
+      final _favoritas = <String>{};
+
+      double get _media => _notas.reduce((a, b) => a + b) / _notas.length;
+
+      Future<void> _abrir(int i) async {
+        final favorita = await Navigator.push<bool>(
+          context,
+          MaterialPageRoute(builder: (context) => DetallePlaya(nombre: playas[i], nota: _notas[i])),
+        );
+        if (favorita == true && mounted) {
+          setState(() => _favoritas.add(playas[i]));
+        }
+      }
+
+      @override
+      Widget build(BuildContext context) {
+        return Scaffold(
+          appBar: AppBar(title: Text('Media: ${_media.toStringAsFixed(1)} ⭐')),
+          body: ListView.builder(
+            itemCount: playas.length,
+            itemBuilder: (context, i) => FichaPlaya(
+              nombre: playas[i],
+              nota: _notas[i],
+              favorita: _favoritas.contains(playas[i]),
+              alCambiar: (n) => setState(() => _notas[i] = n),
+              alTocar: () => _abrir(i),
+            ),
+          ),
+        );
+      }
+    }
 
     class Inicio extends StatefulWidget {
       const Inicio({super.key});
@@ -1623,8 +1712,8 @@ En una app real, cada elemento de la lista sería una pantalla completa, por eje
       int _indice = 0;
 
       static const _pantallas = [
-        Center(child: Text('Catálogo')),
-        Center(child: Text('Carrito')),
+        Valoracion(),
+        Center(child: Text('Mapa')),
         Center(child: Text('Perfil')),
       ];
 
@@ -1636,8 +1725,8 @@ En una app real, cada elemento de la lista sería una pantalla completa, por eje
             selectedIndex: _indice,
             onDestinationSelected: (i) => setState(() => _indice = i),
             destinations: const [
-              NavigationDestination(icon: Icon(Icons.store), label: 'Catálogo'),
-              NavigationDestination(icon: Icon(Icons.shopping_cart), label: 'Carrito'),
+              NavigationDestination(icon: Icon(Icons.beach_access), label: 'Playas'),
+              NavigationDestination(icon: Icon(Icons.map), label: 'Mapa'),
               NavigationDestination(icon: Icon(Icons.person), label: 'Perfil'),
             ],
           ),
@@ -1645,8 +1734,6 @@ En una app real, cada elemento de la lista sería una pantalla completa, por eje
       }
     }
     ```
-
-Ahora haz el ejercicio rápido **R12**.
 
 ??? info "Para consultar: otras formas de navegar"
     - `Drawer`: menú lateral, con `Scaffold(drawer: Drawer(...))`.
@@ -2164,7 +2251,7 @@ Cortos (5-15 minutos). Se hacen **en clase**, justo después de explicar cada ap
 |---|---|---|
 | R9 | **Acerca de.** Un botón que abre una pantalla «Acerca de» con tu nombre; vuelve con la flecha y con un botón propio | 7 |
 | R10 | **Ciudades.** Lista de 5 ciudades de la provincia; al tocar una se abre su detalle con el nombre en el `AppBar` | 7 |
-| R11 | **¿Cómo te llamas?** La pantalla B tiene un `TextField` y devuelve el texto al volver; la pantalla A lo muestra | 7 |
+| R11 | **¿Vienes al Carnaval?** La pantalla B tiene tres botones (Sí, No, Quizás) y devuelve el texto del elegido al volver; la pantalla A lo muestra | 7 |
 | R12 | **Tres pestañas.** `NavigationBar` con 3 pestañas y un texto que diga cuántas veces se ha visitado cada una | 7 |
 | R13 | **Contador global.** Un `ChangeNotifier` con un contador; se suma en la pantalla A y se ve actualizado en la B | 6 |
 | R14 | **Código postal.** `TextFormField` que solo acepte 5 dígitos que empiecen por `11` (provincia de Cádiz) | 8 |
