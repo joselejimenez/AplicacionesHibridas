@@ -1,4 +1,4 @@
-# Práctica Tema 3 · Encuentra los fallos
+# Encuentra los fallos
 
 !!! abstract "Datos de la práctica"
     - **Individual**, para practicar en casa o en clase. No es evaluable.

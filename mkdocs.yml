@@ -114,12 +114,13 @@ nav:
       - Diseñar la app: tema2/05-diseno.md
       - Boletín: tema2/boletin.md
       - Práctica: tema2/practica.md
-  - "Tema 3 · Interfaces":
-      - tema3/index.md
-      - "Práctica: Valora el partido": tema3/practica-partido.md
-      - "Práctica: Encuentra los fallos": tema3/practica-fallos.md
+  - "Tema 3 · Interfaces": tema3/index.md
   - "Tema 4 · Nativas": tema4/index.md
   - "Tema 5 · Datos": tema5/index.md
   - "Tema 6 · Calidad": tema6/index.md
   - "Tema 7 · Despliegue": tema7/index.md
+  - "Prácticas de repaso":
+      - practicas/index.md
+      - Valora el partido: practicas/valora-el-partido.md
+      - Encuentra los fallos: practicas/encuentra-los-fallos.md
   - Proyecto final: proyecto/index.md
